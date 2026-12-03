@@ -106,7 +106,7 @@ export default function LoginPage() {
     >
       <option value="RA">Research Assistant</option>
       <option value="RE">Research Engineer</option>
-      <option value="RP">Research Principal</option>
+      <option value="RP">Principal Resercher</option>
     </select>
     <p className="text-xs text-muted-foreground">
       An executive must approve this. Until then you start as Research Assistant.
