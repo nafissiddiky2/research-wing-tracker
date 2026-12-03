@@ -1,0 +1,126 @@
+// src/components/report/report-viewer.tsx
+"use client";
+
+import ReactMarkdown from "react-markdown";
+import { ExternalLink, GitBranch, Printer } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { ROLE_LABELS, STATUS_LABELS, formatMinutes } from "@/lib/types";
+import type { SessionReport, UserProfile, WorkSession } from "@/lib/types";
+
+interface Props {
+  session: WorkSession;
+  report: SessionReport;
+  member: Pick<UserProfile, "full_name" | "email" | "role">;
+}
+
+const fmt = (iso: string | null) =>
+  iso
+    ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
+    : "—";
+
+export function ReportViewer({ session, report, member }: Props) {
+  return (
+    <article className="report-print space-y-6 rounded-lg border bg-card p-6 text-card-foreground">
+      <header className="flex items-start justify-between gap-4">
+        <div>
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">
+            Research Wing · Proof-of-Work Report
+          </p>
+          <h2 className="mt-1 text-xl font-semibold">{session.task_title}</h2>
+        </div>
+        <div className="flex items-center gap-2 print:hidden">
+          <Badge variant="secondary">{STATUS_LABELS[session.status]}</Badge>
+          <Button variant="outline" size="sm" onClick={() => window.print()}>
+            <Printer className="mr-2 h-4 w-4" /> Print / PDF
+          </Button>
+        </div>
+      </header>
+
+      <section className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+        <Field label="Member" value={member.full_name} />
+        <Field label="Role" value={ROLE_LABELS[member.role]} />
+        <Field label="Email" value={member.email} />
+        <Field
+          label="Duration"
+          value={
+            session.duration_minutes != null
+              ? `${formatMinutes(session.duration_minutes)}${session.adjusted_by_exec ? " (adjusted)" : ""}`
+              : "—"
+          }
+        />
+        <Field label="Started" value={fmt(session.start_time)} />
+        <Field label="Ended" value={fmt(session.end_time)} />
+        <Field label="Submitted" value={fmt(report.submitted_at)} />
+        <Field label="Revisions" value={String(report.revision_count)} />
+      </section>
+
+      <section>
+        <h3 className="mb-2 text-sm font-semibold">Work Summary</h3>
+        {/* react-markdown does not render raw HTML by default → safe against XSS */}
+        <div className="prose prose-sm max-w-none dark:prose-invert">
+          <ReactMarkdown>{report.work_summary}</ReactMarkdown>
+        </div>
+      </section>
+
+      <section>
+        <h3 className="mb-2 text-sm font-semibold">Verification Links</h3>
+        <ul className="space-y-2">
+          <li>
+            <a
+              href={report.github_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium hover:bg-accent"
+            >
+              <GitBranch className="h-4 w-4" />
+              Inspect GitHub work
+              <ExternalLink className="h-3 w-3 opacity-60" />
+            </a>
+            <span className="ml-2 break-all text-xs text-muted-foreground print:inline">
+              {report.github_url}
+            </span>
+          </li>
+          {report.external_links.map((l, i) => (
+            <li key={`${l.url}-${i}`}>
+              <a
+                href={l.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-accent"
+              >
+                <ExternalLink className="h-4 w-4" />
+                {l.label || "External link"}
+              </a>
+              <span className="ml-2 break-all text-xs text-muted-foreground">{l.url}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {session.review_comment && (
+        <section className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-700 dark:bg-amber-950">
+          <p className="mb-1 font-semibold">Executive feedback</p>
+          <p className="whitespace-pre-wrap">{session.review_comment}</p>
+        </section>
+      )}
+    </article>
+  );
+}
+
+function Field({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="font-medium">{value}</p>
+    </div>
+  );
+}
+
+/* Add to globals.css so only the report prints:
+@media print {
+  body * { visibility: hidden; }
+  .report-print, .report-print * { visibility: visible; }
+  .report-print { position: absolute; inset: 0; border: none; }
+}
+*/

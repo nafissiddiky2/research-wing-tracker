@@ -1,0 +1,153 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { supabase } from "@/hooks/use-work-session";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+export default function LoginPage() {
+  const router = useRouter();
+  const [isSignUp, setIsSignUp] = useState(true);
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [requestedRole, setRequestedRole] = useState<"RA" | "RE" | "RP">("RA");
+
+  useEffect(() => {
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (active && data.session) {
+        router.replace("/dashboard");
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSubmitting(true);
+
+    try {
+      if (isSignUp) {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+             data: { full_name: fullName, requested_role: requestedRole },
+            },
+        });
+        if (error) throw error;
+
+        if (data.session) {
+          toast.success("Account created! Redirecting to dashboard…");
+          router.replace("/dashboard");
+        } else {
+          toast.success("Account created! Check your email to confirm, then sign in.");
+          setIsSignUp(false);
+        }
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+        if (error) throw error;
+        router.replace("/dashboard");
+      }
+    } catch (err) {
+      toast.error((err as Error).message || "Authentication failed.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="flex min-h-screen items-center justify-center p-4">
+      <form
+        onSubmit={handleSubmit}
+        className="w-full max-w-sm space-y-4 rounded-lg border p-6 shadow-sm"
+      >
+        <div>
+          <h1 className="text-lg font-semibold">
+            {isSignUp ? "Create account" : "Sign in"}
+          </h1>
+          <p className="text-sm text-muted-foreground">Research Wing Work Tracker</p>
+        </div>
+
+        {isSignUp && (
+          <div className="space-y-1.5">
+            <Label htmlFor="fullName">Full name</Label>
+            <Input
+              id="fullName"
+              type="text"
+              required
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder="Your full name"
+            />
+          </div>
+        )}
+        {isSignUp && (
+  <div className="space-y-1.5">
+    <Label htmlFor="role">Role you are applying for</Label>
+    <select
+      id="role"
+      value={requestedRole}
+      onChange={(e) => setRequestedRole(e.target.value as "RA" | "RE" | "RP")}
+      className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
+    >
+      <option value="RA">Research Assistant</option>
+      <option value="RE">Research Engineer</option>
+      <option value="RP">Research Principal</option>
+    </select>
+    <p className="text-xs text-muted-foreground">
+      An executive must approve this. Until then you start as Research Assistant.
+    </p>
+  </div>
+)}
+
+        <div className="space-y-1.5">
+          <Label htmlFor="email">Email</Label>
+          <Input
+            id="email"
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="password">Password</Label>
+          <Input
+            id="password"
+            type="password"
+            required
+            minLength={6}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+          />
+        </div>
+
+        <Button type="submit" className="w-full" disabled={submitting}>
+          {submitting ? "Please wait…" : isSignUp ? "Sign up" : "Sign in"}
+        </Button>
+
+        <button
+          type="button"
+          onClick={() => setIsSignUp((prev) => !prev)}
+          className="w-full text-center text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+        >
+          {isSignUp ? "Already have an account? Sign in" : "Need an account? Sign up"}
+        </button>
+      </form>
+    </div>
+  );
+}
