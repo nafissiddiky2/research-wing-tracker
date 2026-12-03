@@ -7,6 +7,7 @@ import { supabase } from "@/hooks/use-work-session";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SiteHeader } from "@/components/site-header";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -66,8 +67,10 @@ export default function LoginPage() {
     }
   }
 
-  return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+ return (
+  <>
+    <SiteHeader />
+    <div className="flex min-h-[70vh] items-center justify-center p-4">
       <form
         onSubmit={handleSubmit}
         className="w-full max-w-sm space-y-4 rounded-lg border p-6 shadow-sm"
@@ -149,5 +152,6 @@ export default function LoginPage() {
         </button>
       </form>
     </div>
+    </>
   );
 }

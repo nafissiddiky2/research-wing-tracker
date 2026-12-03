@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ROLE_LABELS } from "@/lib/types";
 import type { UserProfile } from "@/lib/types";
+import { SiteHeader } from "@/components/site-header";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -76,13 +77,12 @@ export default function DashboardPage() {
 }
 
   return (
-    <div className="min-h-screen">
-      <div className="mx-auto flex max-w-6xl items-center justify-between border-b px-4 py-3 sm:px-6">
-        <span className="text-sm font-semibold">Research Wing Tracker</span>
-        <Button variant="ghost" size="sm" onClick={handleLogout}>
-          <LogOut className="mr-2 h-4 w-4" /> Sign out
-        </Button>
-      </div>
+    <div>
+  <SiteHeader>
+    <Button variant="ghost" size="sm" onClick={handleLogout}>
+      <LogOut className="mr-2 h-4 w-4" /> Sign out
+    </Button>
+  </SiteHeader>
 
       {profile.role === "EXEC" ? (
         <div className="mx-auto max-w-6xl p-4 sm:p-6">
