@@ -67,7 +67,7 @@ export interface WeeklyProgress {
 export const ROLE_LABELS: Record<MemberRole, string> = {
   RA: "Research Assistant",
   RE: "Research Engineer",
-  RP: "Research Principal",
+  RP: "Principal Researcher",
   EXEC: "Research Executive",
 };
 
