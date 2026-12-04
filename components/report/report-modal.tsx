@@ -170,7 +170,7 @@ export function ReportModal({ session, open, onOpenChange, onSubmitted }: Props)
           {/* Summary */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label htmlFor="summary">Work summary (Markdown supported)</Label>
+              <Label htmlFor="summary">Give a short work summary</Label>
               <div className="flex gap-1 text-xs">
                 {(["write", "preview"] as const).map((t) => (
                   <Button
@@ -211,7 +211,7 @@ export function ReportModal({ session, open, onOpenChange, onSubmitted }: Props)
 
           {/* GitHub link */}
           <div className="space-y-2">
-            <Label htmlFor="github">Primary GitHub link (required)</Label>
+            <Label htmlFor="github">GitHub repo filelink (required)</Label>
             <Input
               id="github"
               type="url"
