@@ -28,7 +28,7 @@ export function SiteHeader({ children }: { children?: ReactNode }) {
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="hidden text-sm font-semibold lg:inline">Research Wing Tracker</span>
+          <span className="hidden text-sm font-bold lg:inline">Research Wing Tracker</span>
           {children}
         </div>
       </div>
