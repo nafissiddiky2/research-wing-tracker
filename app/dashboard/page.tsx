@@ -1,9 +1,10 @@
 // app/dashboard/page.tsx
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -33,6 +34,7 @@ export default function DashboardPage() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [editingFields, setEditingFields] = useState(false);
+  const signingOut = useRef(false);
 
   const load = useCallback(async () => {
     const { data } = await supabase.auth.getSession();
@@ -54,7 +56,36 @@ export default function DashboardPage() {
     load();
   }, [load]);
 
+  // Send people back to the login page when their session has expired
+  // (e.g. a tab left open overnight), instead of showing "permission denied" errors.
+  useEffect(() => {
+    const goToLogin = () => {
+      toast.error("Your session ended. Please sign in again.");
+      router.replace("/login");
+    };
+
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT" && !signingOut.current) goToLogin();
+    });
+
+    // When the tab becomes visible again, check the session (this also refreshes it if needed).
+    const check = async () => {
+      if (document.visibilityState !== "visible" || signingOut.current) return;
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) goToLogin();
+    };
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+
+    return () => {
+      sub.subscription.unsubscribe();
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("focus", check);
+    };
+  }, [router]);
+
   async function signOut() {
+    signingOut.current = true;
     await supabase.auth.signOut();
     router.replace("/login");
   }
