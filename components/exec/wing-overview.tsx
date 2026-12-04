@@ -16,7 +16,7 @@ import type { ResearchField, WeeklyProgress } from "@/lib/types";
 /**
  * Red flag rule: expected progress is linear across the week (Mon→Sun, Asia/Dhaka).
  * A member is flagged if they're >15 percentage points behind where they should be,
- * counting only approved time. Research Principals have no goal and are never flagged.
+ * counting only approved time. Principal Researchers have no goal and are never flagged.
  */
 const GRACE_POINTS = 15;
 
@@ -128,7 +128,7 @@ export function WingOverview() {
   );
 }
 
-/* Target management (exec): small inline editor. Not used for Research Principals. */
+/* Target management (exec): small inline editor. Not used for Principal Researchers. */
 export function TargetEditor({ userId, initialMinutes }: { userId: string; initialMinutes: number }) {
   const [hours, setHours] = useState(String(initialMinutes / 60));
   return (

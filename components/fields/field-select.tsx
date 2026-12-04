@@ -88,7 +88,7 @@ export function MyFieldsForm({ profile, onSaved }: { profile: UserProfile; onSav
     <form onSubmit={save} className="space-y-4">
       {isPrincipal && (
         <p className="text-xs text-muted-foreground">
-          As a Research Principal, you lead your first field. Once chosen, only a Research Executive can change it.
+          As a Principal Researcher, you lead your first field. Once chosen, only a Research Executive can change it.
         </p>
       )}
       <FieldPair

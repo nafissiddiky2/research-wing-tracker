@@ -154,7 +154,7 @@ export function MemberDashboard({ profile }: { profile: UserProfile }) {
         </div>
       )}
 
-      {profile.role === "RA" && (
+      {profile.role !== "RP" && (
         <AssignedTasks
           profile={profile}
           blocked={blocked}
