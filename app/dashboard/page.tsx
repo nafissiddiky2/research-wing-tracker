@@ -1,126 +1,170 @@
+// app/dashboard/page.tsx
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
-import { supabase } from "@/hooks/use-work-session";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SiteHeader } from "@/components/site-header";
 import { MemberDashboard } from "@/components/dashboard/member-dashboard";
 import { ApprovalQueue } from "@/components/exec/approval-queue";
 import { WingOverview } from "@/components/exec/wing-overview";
-import { MembersPanel } from "@/components/exec/members-panel";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ROLE_LABELS } from "@/lib/types";
-import type { UserProfile } from "@/lib/types";
-import { SiteHeader } from "@/components/site-header";
+import { MemberManager } from "@/components/exec/member-manager";
+import { PrincipalTasks } from "@/components/tasks/principal-tasks";
+import { MyFieldsForm } from "@/components/fields/field-select";
+import { supabase } from "@/hooks/use-work-session";
+import { FIELD_LABELS, ROLE_LABELS, userFields } from "@/lib/types";
+import type { MemberRole, UserProfile } from "@/lib/types";
+
+type TabId = "work" | "tasks" | "review" | "overview" | "members";
+
+const TABS: Record<MemberRole, [TabId, string][]> = {
+  RA: [["work", "My research"]],
+  RE: [["work", "My research"], ["review", "Review reports"]],
+  RP: [["tasks", "Assign tasks"], ["work", "My research"]],
+  EXEC: [["review", "Review reports"], ["overview", "Overview"], ["members", "Members"], ["work", "My research"]],
+};
 
 export default function DashboardPage() {
   const router = useRouter();
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [editingFields, setEditingFields] = useState(false);
 
-  useEffect(() => {
-    (async () => {
-      const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user) {
-        router.replace("/login");
-        return;
-      }
-
-      const { data: me, error: meError } = await supabase
-        .from("users")
-        .select("*")
-        .eq("id", auth.user.id)
-        .single();
-
-      if (meError) {
-        console.error("Profile query failed:", meError);
-        setErrorMsg(`${meError.code ?? ""} ${meError.message}`.trim());
-      }
-
-      if (me) setProfile(me as UserProfile);
-      setLoading(false);
-    })();
+  const load = useCallback(async () => {
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) {
+      router.replace("/login");
+      return;
+    }
+    const { data: row, error } = await supabase.from("users").select("*").eq("id", data.session.user.id).single();
+    if (error || !row) {
+      console.error("Profile query failed:", error);
+      setLoadError(error ? `${error.code ?? ""} ${error.message}`.trim() : "No profile row");
+      return;
+    }
+    setLoadError(null);
+    setProfile(row as UserProfile);
   }, [router]);
 
-  async function handleLogout() {
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function signOut() {
     await supabase.auth.signOut();
     router.replace("/login");
   }
 
-  if (loading) {
-    return <p className="p-6 text-sm text-muted-foreground">Loading dashboard…</p>;
-  }
-
-  if (!profile) {
-    return (
-      <div className="p-6 text-sm">
-        <p className="text-destructive">Profile not found.</p>
-        {errorMsg && <p className="mt-2 font-mono text-xs text-muted-foreground">Details: {errorMsg}</p>}
-        <Button variant="outline" size="sm" className="mt-4" onClick={handleLogout}>
-          Sign out
-        </Button>
-      </div>
-    );
-  }
-  if (!profile.is_active) {
-  return (
-    <div className="p-6 text-sm">
-      <p className="font-medium">Your account has been deactivated.</p>
-      <p className="mt-1 text-muted-foreground">Contact a Research Executive if you think this is a mistake.</p>
-      <Button variant="outline" size="sm" className="mt-4" onClick={handleLogout}>
-        Sign out
-      </Button>
-    </div>
-  );
-}
-
-  return (
-    <div>
-  <SiteHeader>
-    <Button variant="ghost" size="sm" onClick={handleLogout}>
+  const signOutButton = (
+    <Button size="sm" variant="ghost" onClick={signOut}>
       <LogOut className="mr-2 h-4 w-4" /> Sign out
     </Button>
-  </SiteHeader>
+  );
 
-      {profile.role === "EXEC" ? (
-        <div className="mx-auto max-w-6xl p-4 sm:p-6">
-          <Tabs defaultValue="my-work" className="space-y-6">
-            <TabsList>
-              <TabsTrigger value="my-work">My Work</TabsTrigger>
-              <TabsTrigger value="approvals">Approval Queue</TabsTrigger>
-              <TabsTrigger value="overview">Wing Overview</TabsTrigger>
-              <TabsTrigger value="members">Members</TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="my-work">
-              <MemberDashboard profile={profile} />
-            </TabsContent>
-            <TabsContent value="approvals">
-              <ApprovalQueue />
-            </TabsContent>
-            <TabsContent value="overview">
-              <WingOverview />
-            </TabsContent>
-            <TabsContent value="members">
-              <MembersPanel currentUserId={profile.id} />
-            </TabsContent>
-          </Tabs>
+  if (loadError) {
+    return (
+      <>
+        <SiteHeader>{signOutButton}</SiteHeader>
+        <div className="space-y-2 p-6 text-sm">
+          <p className="text-destructive">Profile not found.</p>
+          <p className="font-mono text-xs text-muted-foreground">Details: {loadError}</p>
         </div>
-      ) : (
-        <>
-          {profile.requested_role && (
-            <div className="mx-auto max-w-5xl px-4 pt-4 sm:px-6">
-              <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:bg-amber-950">
-                Your request for <strong>{ROLE_LABELS[profile.requested_role]}</strong> is waiting for executive
-                approval. You are a {ROLE_LABELS[profile.role]} until then.
-              </div>
-            </div>
+      </>
+    );
+  }
+
+  if (!profile) return <p className="p-6 text-sm text-muted-foreground">Loading…</p>;
+
+  if (!profile.is_active) {
+    return (
+      <>
+        <SiteHeader>{signOutButton}</SiteHeader>
+        <div className="space-y-1 p-6 text-sm">
+          <p className="font-medium">Your account has been deactivated.</p>
+          <p className="text-muted-foreground">Contact a Research Executive if you think this is a mistake.</p>
+        </div>
+      </>
+    );
+  }
+
+  // Everyone must have at least one research field before using the platform.
+  if (!profile.primary_field) {
+    return (
+      <>
+        <SiteHeader>{signOutButton}</SiteHeader>
+        <div className="mx-auto max-w-sm space-y-4 p-6">
+          <h1 className="text-lg font-semibold">Choose your research field</h1>
+          <p className="text-sm text-muted-foreground">Pick at least one. You can pick two.</p>
+          <MyFieldsForm profile={profile} onSaved={load} />
+        </div>
+      </>
+    );
+  }
+
+  const tabs = TABS[profile.role];
+
+  return (
+    <>
+      <SiteHeader>
+        <Button size="sm" variant="outline" onClick={() => setEditingFields(true)}>Change fields</Button>
+        {signOutButton}
+      </SiteHeader>
+
+      <main className="mx-auto max-w-5xl space-y-4 p-4 sm:p-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold">{ROLE_LABELS[profile.role]}</span>
+          {userFields(profile).map((f) => <Badge key={f} variant="secondary">{FIELD_LABELS[f]}</Badge>)}
+        </div>
+
+        {profile.requested_role && profile.requested_role !== profile.role && (
+          <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+            Your request for <strong>{ROLE_LABELS[profile.requested_role]}</strong> is waiting for executive
+            approval. You are a {ROLE_LABELS[profile.role]} until then.
+          </div>
+        )}
+
+        <Tabs key={profile.role} defaultValue={tabs[0][0]}>
+          <TabsList>
+            {tabs.map(([id, label]) => <TabsTrigger key={id} value={id}>{label}</TabsTrigger>)}
+          </TabsList>
+
+          {/* forceMount keeps the work timer and mandatory report popup alive on other tabs */}
+          <TabsContent value="work" forceMount className="data-[state=inactive]:hidden">
+            <MemberDashboard profile={profile} />
+          </TabsContent>
+          {profile.role === "RP" && (
+            <TabsContent value="tasks"><PrincipalTasks profile={profile} /></TabsContent>
           )}
-          <MemberDashboard profile={profile} />
-        </>
-      )}
-    </div>
+          {(profile.role === "RE" || profile.role === "EXEC") && (
+            <TabsContent value="review"><ApprovalQueue reviewerId={profile.id} /></TabsContent>
+          )}
+          {profile.role === "EXEC" && (
+            <>
+              <TabsContent value="overview"><WingOverview /></TabsContent>
+              <TabsContent value="members">
+                <MemberManager currentUserId={profile.id} onChanged={load} />
+              </TabsContent>
+            </>
+          )}
+        </Tabs>
+
+        <Dialog open={editingFields} onOpenChange={setEditingFields}>
+          <DialogContent>
+            <DialogHeader><DialogTitle>Your research fields</DialogTitle></DialogHeader>
+            <MyFieldsForm
+              profile={profile}
+              onSaved={() => {
+                setEditingFields(false);
+                load();
+              }}
+            />
+          </DialogContent>
+        </Dialog>
+      </main>
+    </>
   );
 }

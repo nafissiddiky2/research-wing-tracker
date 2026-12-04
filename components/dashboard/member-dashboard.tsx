@@ -1,8 +1,9 @@
-// src/components/dashboard/member-dashboard.tsx
+// components/dashboard/member-dashboard.tsx
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, Pause, Play, WifiOff } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -13,8 +14,10 @@ import { supabase, useWorkSession } from "@/hooks/use-work-session";
 import { ReportModal } from "@/components/report/report-modal";
 import { ReportViewer } from "@/components/report/report-viewer";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { STATUS_LABELS, ROLE_LABELS, formatMinutes } from "@/lib/types";
-import type { SessionReport, SessionStatus, UserProfile, WorkSession } from "@/lib/types";
+import { SELECT_CLASS } from "@/components/fields/field-select";
+import { AssignedTasks } from "@/components/tasks/assigned-tasks";
+import { FIELD_LABELS, STATUS_LABELS, formatMinutes, userFields } from "@/lib/types";
+import type { ResearchField, SessionReport, SessionStatus, UserProfile, WorkSession } from "@/lib/types";
 
 const pad = (n: number) => n.toString().padStart(2, "0");
 const clock = (ms: number) => {
@@ -33,12 +36,18 @@ const STATUS_STYLE: Record<SessionStatus, string> = {
 
 export function MemberDashboard({ profile }: { profile: UserProfile }) {
   const ws = useWorkSession(profile.id);
+  const fields = userFields(profile);
+  const hasGoal = profile.role !== "RP";
   const [title, setTitle] = useState("");
+  const [chosenField, setChosenField] = useState<ResearchField | null>(null);
   const [starting, setStarting] = useState(false);
   const [history, setHistory] = useState<WorkSession[]>([]);
   const [weekApproved, setWeekApproved] = useState(0);
   const [revisionTarget, setRevisionTarget] = useState<WorkSession | null>(null);
   const [viewing, setViewing] = useState<{ s: WorkSession; r: SessionReport } | null>(null);
+
+  // Fall back to the first field if the chosen one was removed from the profile.
+  const field = chosenField && fields.includes(chosenField) ? chosenField : fields[0];
 
   const loadHistory = useCallback(async () => {
     const { data } = await supabase
@@ -63,23 +72,37 @@ export function MemberDashboard({ profile }: { profile: UserProfile }) {
 
   const target = profile.weekly_target_minutes;
   const pct = target > 0 ? Math.min(100, Math.round((weekApproved / target) * 100)) : 0;
-  const blocked = ws.reportRequired || ws.isRunning;
+  const blocked = ws.loading || ws.reportRequired || ws.isRunning;
+
+  async function startSession(args: { p_task_title?: string; p_task_id?: string; p_field?: ResearchField }) {
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission().catch(() => {});
+    }
+    const { error } = await supabase.rpc("start_session", args);
+    if (error) {
+      toast.error(
+        error.message.includes("REPORT_REQUIRED")
+          ? "Submit your pending report before starting a new session."
+          : error.message,
+      );
+    } else {
+      toast.success("Session started. Timer will auto-pause at 2 hours.");
+    }
+    await ws.refresh();
+    loadHistory();
+    return !error;
+  }
 
   async function handleStart() {
     if (title.trim().length < 3) return;
     setStarting(true);
-    await ws.start(title.trim());
+    const ok = await startSession({ p_task_title: title.trim(), p_field: field });
     setStarting(false);
-    setTitle("");
-    loadHistory();
+    if (ok) setTitle("");
   }
 
   async function openReport(s: WorkSession) {
-    const { data } = await supabase
-      .from("session_reports")
-      .select("*")
-      .eq("session_id", s.id)
-      .maybeSingle();
+    const { data } = await supabase.from("session_reports").select("*").eq("session_id", s.id).maybeSingle();
     if (data) setViewing({ s, r: data as SessionReport });
   }
 
@@ -87,10 +110,9 @@ export function MemberDashboard({ profile }: { profile: UserProfile }) {
   const modalOpen = !!revisionTarget || ws.reportModalOpen;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
+    <div className="space-y-6">
       <header>
         <h1 className="text-2xl font-semibold">Welcome, {profile.full_name}</h1>
-        <p className="text-sm text-muted-foreground">{ROLE_LABELS[profile.role]}</p>
       </header>
 
       {!ws.online && (
@@ -132,24 +154,34 @@ export function MemberDashboard({ profile }: { profile: UserProfile }) {
         </div>
       )}
 
-      <div className="grid gap-6 md:grid-cols-2">
-        {/* Weekly progress */}
-        <Card>
-          <CardHeader>
-            <CardTitle>This week</CardTitle>
-            <CardDescription>Verified (approved) hours vs. your target</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex items-end justify-between">
-              <span className="text-3xl font-bold">{formatMinutes(weekApproved)}</span>
-              <span className="text-sm text-muted-foreground">of {formatMinutes(target)}</span>
-            </div>
-            <Progress value={pct} aria-label="Weekly progress" />
-            <p className="text-xs text-muted-foreground">{pct}% complete</p>
-          </CardContent>
-        </Card>
+      {profile.role === "RA" && (
+        <AssignedTasks
+          profile={profile}
+          blocked={blocked}
+          onStart={async (task) => {
+            await startSession({ p_task_id: task.id });
+          }}
+        />
+      )}
 
-        {/* Timer widget */}
+      <div className={`grid gap-6 ${hasGoal ? "md:grid-cols-2" : ""}`}>
+        {hasGoal && (
+          <Card>
+            <CardHeader>
+              <CardTitle>This week</CardTitle>
+              <CardDescription>Verified (approved) hours vs. your target</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="flex items-end justify-between">
+                <span className="text-3xl font-bold">{formatMinutes(weekApproved)}</span>
+                <span className="text-sm text-muted-foreground">of {formatMinutes(target)}</span>
+              </div>
+              <Progress value={pct} aria-label="Weekly progress" />
+              <p className="text-xs text-muted-foreground">{pct}% complete</p>
+            </CardContent>
+          </Card>
+        )}
+
         <Card>
           <CardHeader>
             <CardTitle>Work session</CardTitle>
@@ -179,6 +211,17 @@ export function MemberDashboard({ profile }: { profile: UserProfile }) {
                   handleStart();
                 }}
               >
+                {fields.length > 1 && (
+                  <select
+                    aria-label="Research field"
+                    className={SELECT_CLASS}
+                    disabled={blocked}
+                    value={field}
+                    onChange={(e) => setChosenField(e.target.value as ResearchField)}
+                  >
+                    {fields.map((f) => <option key={f} value={f}>{FIELD_LABELS[f]}</option>)}
+                  </select>
+                )}
                 <Input
                   placeholder="Task title (e.g. Train baseline model)"
                   value={title}
@@ -196,7 +239,6 @@ export function MemberDashboard({ profile }: { profile: UserProfile }) {
         </Card>
       </div>
 
-      {/* History */}
       <Card>
         <CardHeader>
           <CardTitle>Session history</CardTitle>
@@ -206,6 +248,7 @@ export function MemberDashboard({ profile }: { profile: UserProfile }) {
             <TableHeader>
               <TableRow>
                 <TableHead>Task</TableHead>
+                <TableHead>Field</TableHead>
                 <TableHead>Date</TableHead>
                 <TableHead>Duration</TableHead>
                 <TableHead>Status</TableHead>
@@ -215,7 +258,7 @@ export function MemberDashboard({ profile }: { profile: UserProfile }) {
             <TableBody>
               {history.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center text-muted-foreground">
+                  <TableCell colSpan={6} className="text-center text-muted-foreground">
                     No sessions yet.
                   </TableCell>
                 </TableRow>
@@ -223,6 +266,7 @@ export function MemberDashboard({ profile }: { profile: UserProfile }) {
               {history.map((s) => (
                 <TableRow key={s.id}>
                   <TableCell className="max-w-[16rem] truncate font-medium">{s.task_title}</TableCell>
+                  <TableCell>{s.field ? FIELD_LABELS[s.field] : "—"}</TableCell>
                   <TableCell>{new Date(s.start_time).toLocaleDateString()}</TableCell>
                   <TableCell>{s.status === "active" ? "…" : formatMinutes(s.duration_minutes ?? 0)}</TableCell>
                   <TableCell>

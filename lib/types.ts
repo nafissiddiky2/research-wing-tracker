@@ -1,6 +1,18 @@
-// src/lib/types.ts
+// lib/types.ts
 
 export type MemberRole = "RA" | "RE" | "RP" | "EXEC";
+
+export type ResearchField = "QUANTUM_AI" | "VLA" | "HCI" | "GREEN_AI" | "ALGO_OPT";
+
+export const FIELD_LABELS: Record<ResearchField, string> = {
+  QUANTUM_AI: "Quantum AI",
+  VLA: "VLA",
+  HCI: "HCI",
+  GREEN_AI: "Green AI",
+  ALGO_OPT: "Algorithm Optimization",
+};
+
+export const FIELDS = Object.keys(FIELD_LABELS) as ResearchField[];
 
 export type SessionStatus =
   | "active"
@@ -15,10 +27,26 @@ export interface UserProfile {
   email: string;
   full_name: string;
   role: MemberRole;
-  requested_role: MemberRole | null;   // <- add
   weekly_target_minutes: number;
   github_username: string | null;
   is_active: boolean;
+  primary_field: ResearchField | null;
+  secondary_field: ResearchField | null;
+  requested_role: MemberRole | null; // role asked for at sign-up, waiting for executive approval
+}
+
+export const userFields = (u: Pick<UserProfile, "primary_field" | "secondary_field">): ResearchField[] =>
+  [u.primary_field, u.secondary_field].filter((f): f is ResearchField => !!f);
+
+export interface Task {
+  id: string;
+  field: ResearchField;
+  title: string;
+  description: string;
+  due_date: string | null; // YYYY-MM-DD
+  status: "open" | "closed";
+  created_by: string;
+  created_at: string;
 }
 
 export interface WorkSession {
@@ -35,6 +63,8 @@ export interface WorkSession {
   reviewed_at: string | null;
   adjusted_by_exec: boolean;
   created_at: string;
+  field: ResearchField | null;
+  task_id: string | null;
 }
 
 export interface ExternalLink {
@@ -62,12 +92,14 @@ export interface WeeklyProgress {
   approved_minutes: number;
   pending_count: number;
   needs_action_count: number;
+  primary_field: ResearchField | null;
+  secondary_field: ResearchField | null;
 }
 
 export const ROLE_LABELS: Record<MemberRole, string> = {
   RA: "Research Assistant",
   RE: "Research Engineer",
-  RP: "Principal Researcher",
+  RP: "Research Principal",
   EXEC: "Research Executive",
 };
 

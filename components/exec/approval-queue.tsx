@@ -1,4 +1,4 @@
-// src/components/exec/approval-queue.tsx
+// components/exec/approval-queue.tsx  (used by Research Executives and Research Engineers)
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -11,10 +11,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { SELECT_CLASS } from "@/components/fields/field-select";
 import { supabase } from "@/hooks/use-work-session";
 import { ReportViewer } from "@/components/report/report-viewer";
-import { ROLE_LABELS, formatMinutes } from "@/lib/types";
-import type { SessionReport, UserProfile, WorkSession } from "@/lib/types";
+import { FIELDS, FIELD_LABELS, ROLE_LABELS, formatMinutes } from "@/lib/types";
+import type { ResearchField, SessionReport, UserProfile, WorkSession } from "@/lib/types";
 
 type QueueItem = WorkSession & {
   users: Pick<UserProfile, "full_name" | "email" | "role">;
@@ -23,8 +24,9 @@ type QueueItem = WorkSession & {
 
 const firstReport = (r: QueueItem["session_reports"]) => (Array.isArray(r) ? r[0] : r) ?? null;
 
-export function ApprovalQueue() {
+export function ApprovalQueue({ reviewerId }: { reviewerId: string }) {
   const [items, setItems] = useState<QueueItem[]>([]);
+  const [filter, setFilter] = useState<ResearchField | "">("");
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<QueueItem | null>(null);
   const [comment, setComment] = useState("");
@@ -36,16 +38,17 @@ export function ApprovalQueue() {
       .from("work_sessions")
       .select("*, users!work_sessions_user_id_fkey(full_name,email,role), session_reports(*)")
       .eq("status", "pending_approval")
+      .neq("user_id", reviewerId) // nobody reviews their own report
       .order("end_time", { ascending: true });
     if (error) toast.error(error.message);
     setItems((data ?? []) as unknown as QueueItem[]);
     setLoading(false);
-  }, []);
+  }, [reviewerId]);
 
   useEffect(() => {
     load();
     const ch = supabase
-      .channel("exec-queue")
+      .channel("review-queue")
       .on("postgres_changes", { event: "*", schema: "public", table: "work_sessions" }, () => load())
       .subscribe();
     return () => {
@@ -88,12 +91,17 @@ export function ApprovalQueue() {
   }
 
   const report = selected ? firstReport(selected.session_reports) : null;
+  const shown = filter ? items.filter((i) => i.field === filter) : items;
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-lg font-semibold">Approval queue</h2>
-        <Badge variant="secondary">{items.length} pending</Badge>
+        <Badge variant="secondary">{shown.length} pending</Badge>
+        <select aria-label="Filter by field" className={`${SELECT_CLASS} ml-auto max-w-56`} value={filter} onChange={(e) => setFilter(e.target.value as ResearchField | "")}>
+          <option value="">All fields</option>
+          {FIELDS.map((f) => <option key={f} value={f}>{FIELD_LABELS[f]}</option>)}
+        </select>
       </div>
 
       <div className="overflow-x-auto rounded-md border">
@@ -102,6 +110,7 @@ export function ApprovalQueue() {
             <TableRow>
               <TableHead>Member</TableHead>
               <TableHead>Task</TableHead>
+              <TableHead>Field</TableHead>
               <TableHead>Duration</TableHead>
               <TableHead>Submitted</TableHead>
               <TableHead />
@@ -110,19 +119,15 @@ export function ApprovalQueue() {
           <TableBody>
             {loading && (
               <TableRow>
-                <TableCell colSpan={5} className="text-center text-muted-foreground">
-                  Loading…
-                </TableCell>
+                <TableCell colSpan={6} className="text-center text-muted-foreground">Loading…</TableCell>
               </TableRow>
             )}
-            {!loading && items.length === 0 && (
+            {!loading && shown.length === 0 && (
               <TableRow>
-                <TableCell colSpan={5} className="text-center text-muted-foreground">
-                  Nothing waiting for review 🎉
-                </TableCell>
+                <TableCell colSpan={6} className="text-center text-muted-foreground">Nothing waiting for review 🎉</TableCell>
               </TableRow>
             )}
-            {items.map((it) => {
+            {shown.map((it) => {
               const r = firstReport(it.session_reports);
               return (
                 <TableRow key={it.id} className="cursor-pointer" onClick={() => open(it)}>
@@ -131,6 +136,7 @@ export function ApprovalQueue() {
                     <div className="text-xs text-muted-foreground">{ROLE_LABELS[it.users.role]}</div>
                   </TableCell>
                   <TableCell className="max-w-[16rem] truncate">{it.task_title}</TableCell>
+                  <TableCell>{it.field ? FIELD_LABELS[it.field] : "—"}</TableCell>
                   <TableCell>{formatMinutes(it.duration_minutes ?? 0)}</TableCell>
                   <TableCell>{r ? new Date(r.submitted_at).toLocaleString() : "—"}</TableCell>
                   <TableCell className="text-right">
@@ -153,35 +159,18 @@ export function ApprovalQueue() {
           {selected && report && (
             <div className="mt-4 space-y-5">
               <ReportViewer session={selected} report={report} member={selected.users} />
-
               <div className="space-y-4 rounded-md border p-4">
                 <div className="space-y-1">
                   <Label htmlFor="minutes">Adjust duration (minutes)</Label>
-                  <Input
-                    id="minutes"
-                    type="number"
-                    min={0}
-                    max={120}
-                    value={minutes}
-                    onChange={(e) => setMinutes(e.target.value)}
-                    className="w-32"
-                  />
+                  <Input id="minutes" type="number" min={0} max={120} value={minutes} onChange={(e) => setMinutes(e.target.value)} className="w-32" />
                   <p className="text-xs text-muted-foreground">
                     Logged: {selected.duration_minutes} min. Change only if you spot an anomaly.
                   </p>
                 </div>
-
                 <div className="space-y-1">
                   <Label htmlFor="comment">Feedback (required for revision)</Label>
-                  <Textarea
-                    id="comment"
-                    rows={3}
-                    value={comment}
-                    onChange={(e) => setComment(e.target.value)}
-                    placeholder="e.g. The commit doesn't contain the evaluation script — please push it."
-                  />
+                  <Textarea id="comment" rows={3} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="e.g. The commit doesn't contain the evaluation script — please push it." />
                 </div>
-
                 <div className="flex justify-end gap-2">
                   <Button variant="outline" disabled={busy} onClick={() => decide("revise")}>
                     <RotateCcw className="mr-2 h-4 w-4" /> Request revision

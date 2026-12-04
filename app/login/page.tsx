@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SiteHeader } from "@/components/site-header";
+import { FieldPair, SELECT_CLASS } from "@/components/fields/field-select";
+import type { ResearchField } from "@/lib/types";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -15,8 +17,10 @@ export default function LoginPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const [primary, setPrimary] = useState<ResearchField | "">("");
+  const [secondary, setSecondary] = useState<ResearchField | "">("");
   const [requestedRole, setRequestedRole] = useState<"RA" | "RE" | "RP">("RA");
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -32,6 +36,10 @@ export default function LoginPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (isSignUp && !primary) {
+      toast.error("Choose at least one research field.");
+      return;
+    }
     setSubmitting(true);
 
     try {
@@ -40,8 +48,13 @@ export default function LoginPage() {
           email,
           password,
           options: {
-             data: { full_name: fullName, requested_role: requestedRole },
+            data: {
+              full_name: fullName,
+              primary_field: primary,
+              secondary_field: secondary || null,
+              requested_role: requestedRole,
             },
+          },
         });
         if (error) throw error;
 
@@ -67,10 +80,10 @@ export default function LoginPage() {
     }
   }
 
- return (
-  <>
-    <SiteHeader />
-    <div className="flex min-h-[70vh] items-center justify-center p-4">
+  return (
+    <>
+      <SiteHeader />
+      <div className="flex min-h-[70vh] items-center justify-center p-4">
       <form
         onSubmit={handleSubmit}
         className="w-full max-w-sm space-y-4 rounded-lg border p-6 shadow-sm"
@@ -95,24 +108,6 @@ export default function LoginPage() {
             />
           </div>
         )}
-        {isSignUp && (
-  <div className="space-y-1.5">
-    <Label htmlFor="role">Role you are applying for</Label>
-    <select
-      id="role"
-      value={requestedRole}
-      onChange={(e) => setRequestedRole(e.target.value as "RA" | "RE" | "RP")}
-      className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
-    >
-      <option value="RA">Research Assistant</option>
-      <option value="RE">Research Engineer</option>
-      <option value="RP">Principal Resercher</option>
-    </select>
-    <p className="text-xs text-muted-foreground">
-      An executive must approve this. Until then you start as Research Assistant.
-    </p>
-  </div>
-)}
 
         <div className="space-y-1.5">
           <Label htmlFor="email">Email</Label>
@@ -139,6 +134,36 @@ export default function LoginPage() {
           />
         </div>
 
+        {isSignUp && (
+          <div className="space-y-1.5">
+            <Label htmlFor="role">Role you are applying for</Label>
+            <select
+              id="role"
+              className={SELECT_CLASS}
+              value={requestedRole}
+              onChange={(e) => setRequestedRole(e.target.value as "RA" | "RE" | "RP")}
+            >
+              <option value="RA">Research Assistant</option>
+              <option value="RE">Research Engineer</option>
+              <option value="RP">Research Principal</option>
+            </select>
+            <p className="text-xs text-muted-foreground">
+              An executive must approve this. Until then you start as Research Assistant.
+            </p>
+          </div>
+        )}
+
+        {isSignUp && (
+          <FieldPair
+            primary={primary}
+            secondary={secondary}
+            onChange={(p, s) => {
+              setPrimary(p);
+              setSecondary(s);
+            }}
+          />
+        )}
+
         <Button type="submit" className="w-full" disabled={submitting}>
           {submitting ? "Please wait…" : isSignUp ? "Sign up" : "Sign in"}
         </Button>
@@ -151,7 +176,7 @@ export default function LoginPage() {
           {isSignUp ? "Already have an account? Sign in" : "Need an account? Sign up"}
         </button>
       </form>
-    </div>
+      </div>
     </>
   );
 }
