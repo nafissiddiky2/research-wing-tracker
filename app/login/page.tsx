@@ -80,6 +80,18 @@ export default function LoginPage() {
     }
   }
 
+  async function handleForgot() {
+  if (!email) {
+    toast.error("Enter your email first.");
+    return;
+  }
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${window.location.origin}/reset-password`,
+  });
+  if (error) toast.error(error.message);
+  else toast.success("Password reset link sent. Check your email.");
+}
+
   return (
     <>
       <SiteHeader />
@@ -175,6 +187,15 @@ export default function LoginPage() {
         >
           {isSignUp ? "Already have an account? Sign in" : "Need an account? Sign up"}
         </button>
+        {!isSignUp && (
+  <button
+    type="button"
+    onClick={handleForgot}
+    className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+  >
+    Forgot password?
+  </button>
+)}
       </form>
       </div>
     </>
