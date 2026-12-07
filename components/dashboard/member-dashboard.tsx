@@ -303,7 +303,7 @@ export function MemberDashboard({ profile }: { profile: UserProfile }) {
       />
 
       <Dialog open={!!viewing} onOpenChange={(v) => !v && setViewing(null)}>
-        <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle className="sr-only">Report</DialogTitle>
           </DialogHeader>

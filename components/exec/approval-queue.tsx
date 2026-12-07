@@ -150,7 +150,7 @@ export function ApprovalQueue({ reviewerId }: { reviewerId: string }) {
       </div>
 
       <Sheet open={!!selected} onOpenChange={(v) => !v && setSelected(null)}>
-        <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
+        <SheetContent className="overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-3xl">
           <SheetHeader>
             <SheetTitle>Review report</SheetTitle>
             <SheetDescription>Open the GitHub link to verify the work before deciding.</SheetDescription>
