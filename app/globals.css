@@ -133,17 +133,45 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
+@page { margin: 12mm; }
+
 @media print {
-  body * {
-    visibility: hidden;
+  /* hide everything except the report and the elements that contain it */
+  *:not(:has(.report-print)):not(.report-print):not(.report-print *) {
+    display: none !important;
   }
-  .report-print,
-  .report-print * {
-    visibility: visible;
+
+  /* flatten the popup (fixed position, transform, scroll area) that wraps the report */
+  :has(.report-print) {
+    position: static !important;
+    transform: none !important;
+    translate: none !important;
+    animation: none !important;
+    display: block !important;
+    overflow: visible !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
   }
+
+  html,
+  body {
+    overflow: visible !important;
+    height: auto !important;
+    background: #fff !important;
+  }
+
   .report-print {
-    position: absolute;
-    inset: 0;
-    border: none;
+    border: none !important;
+    box-shadow: none !important;
+    background: #fff !important;
+    color: #000 !important;
   }
 }
