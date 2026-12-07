@@ -37,7 +37,7 @@ export function ReportViewer({ session, report, member }: Props) {
         </div>
       </header>
 
-      <section className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+      <section className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-4 text-sm">
         <Field label="Member" value={member.full_name} />
         <Field label="Role" value={ROLE_LABELS[member.role]} />
         <Field label="Email" value={member.email} />
