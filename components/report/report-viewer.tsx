@@ -1,6 +1,7 @@
-// src/components/report/report-viewer.tsx
+// components/report/report-viewer.tsx
 "use client";
 
+import { useRef } from "react";
 import ReactMarkdown from "react-markdown";
 import { ExternalLink, GitBranch, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,9 +20,59 @@ const fmt = (iso: string | null) =>
     ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
     : "—";
 
+const escapeHtml = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
+
+/**
+ * Prints only the report. It is copied into a hidden frame together with the page's styles,
+ * so the popup/side panel around it (fixed position, scrolling, transforms) cannot break printing.
+ */
+function printReport(el: HTMLElement | null, title: string) {
+  if (!el) return;
+
+  const styles = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
+    .map((n) => n.outerHTML)
+    .join("");
+
+  const frame = document.createElement("iframe");
+  frame.setAttribute("aria-hidden", "true");
+  frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
+
+  const cleanup = () => {
+    window.setTimeout(() => frame.remove(), 500);
+  };
+
+  frame.onload = () => {
+    const win = frame.contentWindow;
+    if (!win) {
+      frame.remove();
+      return;
+    }
+    win.addEventListener("afterprint", cleanup);
+    win.focus();
+    win.print();
+    // fallback in case the browser never fires afterprint
+    window.setTimeout(() => frame.remove(), 120_000);
+  };
+
+  frame.srcdoc =
+    `<!doctype html><html lang="en"><head><meta charset="utf-8">` +
+    `<title>${escapeHtml(title)}</title>${styles}` +
+    `<style>@page{margin:12mm}html,body{background:#fff!important;color:#000}` +
+    `.report-print{border:none!important;box-shadow:none!important;background:#fff!important}</style>` +
+    `</head><body>${el.outerHTML}</body></html>`;
+
+  document.body.appendChild(frame);
+}
+
 export function ReportViewer({ session, report, member }: Props) {
+  const articleRef = useRef<HTMLElement>(null);
+
   return (
-    <article className="report-print space-y-6 rounded-lg border bg-card p-6 text-card-foreground">
+    <article
+      ref={articleRef}
+      className="report-print space-y-6 rounded-lg border bg-card p-6 text-card-foreground"
+    >
       <header className="flex items-start justify-between gap-4">
         <div>
           <p className="text-xs uppercase tracking-wide text-muted-foreground">
@@ -31,7 +82,11 @@ export function ReportViewer({ session, report, member }: Props) {
         </div>
         <div className="flex items-center gap-2 print:hidden">
           <Badge variant="secondary">{STATUS_LABELS[session.status]}</Badge>
-          <Button variant="outline" size="sm" onClick={() => window.print()}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => printReport(articleRef.current, `${session.task_title} - ${member.full_name}`)}
+          >
             <Printer className="mr-2 h-4 w-4" /> Print / PDF
           </Button>
         </div>
@@ -116,11 +171,3 @@ function Field({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
-
-/* Add to globals.css so only the report prints:
-@media print {
-  body * { visibility: hidden; }
-  .report-print, .report-print * { visibility: visible; }
-  .report-print { position: absolute; inset: 0; border: none; }
-}
-*/
