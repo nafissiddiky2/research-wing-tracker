@@ -110,9 +110,9 @@ export function ReportViewer({ session, report, member }: Props) {
 
 function Field({ label, value }: { label: string; value: string }) {
   return (
-    <div>
+    <div className="min-w-0">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="font-medium">{value}</p>
+      <p className="font-medium [overflow-wrap:anywhere]">{value}</p>
     </div>
   );
 }

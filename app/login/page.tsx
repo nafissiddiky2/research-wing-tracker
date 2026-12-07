@@ -10,6 +10,14 @@ import { Label } from "@/components/ui/label";
 import { SiteHeader } from "@/components/site-header";
 import { FieldPair, SELECT_CLASS } from "@/components/fields/field-select";
 import type { ResearchField } from "@/lib/types";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -21,6 +29,7 @@ export default function LoginPage() {
   const [secondary, setSecondary] = useState<ResearchField | "">("");
   const [requestedRole, setRequestedRole] = useState<"RA" | "RE" | "RP">("RA");
   const [submitting, setSubmitting] = useState(false);
+  const [verifyEmail, setVerifyEmail] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -62,8 +71,9 @@ export default function LoginPage() {
           toast.success("Account created! Redirecting to dashboard…");
           router.replace("/dashboard");
         } else {
-          toast.success("Account created! Check your email to confirm, then sign in.");
+          setVerifyEmail(email);
           setIsSignUp(false);
+          setPassword("");
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
@@ -198,6 +208,23 @@ export default function LoginPage() {
 )}
       </form>
       </div>
+      <Dialog open={verifyEmail !== null} onOpenChange={(open) => !open && setVerifyEmail(null)}>
+  <DialogContent>
+    <DialogHeader>
+      <DialogTitle>Verify your email</DialogTitle>
+      <DialogDescription>
+        We sent a verification link to <strong>{verifyEmail}</strong>. Go to your email, open the
+        message, and follow the link to activate your account. Then come back here and sign in.
+      </DialogDescription>
+    </DialogHeader>
+    <p className="text-xs text-muted-foreground">
+      Can&apos;t find it? Check your spam or junk folder. It can take a minute or two to arrive.
+    </p>
+    <DialogFooter>
+      <Button onClick={() => setVerifyEmail(null)}>OK, I&apos;ll check my email</Button>
+    </DialogFooter>
+  </DialogContent>
+</Dialog>
     </>
   );
 }
