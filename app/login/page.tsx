@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SiteHeader } from "@/components/site-header";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { FieldPair, SELECT_CLASS } from "@/components/fields/field-select";
 import type { ResearchField } from "@/lib/types";
 import {
@@ -91,140 +92,147 @@ export default function LoginPage() {
   }
 
   async function handleForgot() {
-  if (!email) {
-    toast.error("Enter your email first.");
-    return;
+    if (!email) {
+      toast.error("Enter your email first.");
+      return;
+    }
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    if (error) toast.error(error.message);
+    else toast.success("Password reset link sent. Check your email.");
   }
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${window.location.origin}/reset-password`,
-  });
-  if (error) toast.error(error.message);
-  else toast.success("Password reset link sent. Check your email.");
-}
 
   return (
     <>
       <SiteHeader />
       <div className="flex min-h-[70vh] items-center justify-center p-4">
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-sm space-y-4 rounded-lg border p-6 shadow-sm"
-      >
-        <div>
-          <h1 className="text-lg font-semibold">
-            {isSignUp ? "Create account" : "Sign in"}
-          </h1>
-          <p className="text-sm text-muted-foreground">Research Wing Work Tracker</p>
-        </div>
+        <form
+          onSubmit={handleSubmit}
+          className="w-full max-w-sm space-y-4 rounded-lg border p-6 shadow-sm"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h1 className="text-lg font-semibold">
+                {isSignUp ? "Create account" : "Sign in"}
+              </h1>
+              <p className="text-sm text-muted-foreground">Research Wing Work Tracker</p>
+            </div>
+            <ThemeToggle />
+          </div>
 
-        {isSignUp && (
+          {isSignUp && (
+            <div className="space-y-1.5">
+              <Label htmlFor="fullName">Full name</Label>
+              <Input
+                id="fullName"
+                type="text"
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Your full name"
+              />
+            </div>
+          )}
+
           <div className="space-y-1.5">
-            <Label htmlFor="fullName">Full name</Label>
+            <Label htmlFor="email">Email</Label>
             <Input
-              id="fullName"
-              type="text"
+              id="email"
+              type="email"
               required
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="Your full name"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
             />
           </div>
-        )}
 
-        <div className="space-y-1.5">
-          <Label htmlFor="email">Email</Label>
-          <Input
-            id="email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="password">Password</Label>
-          <Input
-            id="password"
-            type="password"
-            required
-            minLength={6}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-          />
-        </div>
-
-        {isSignUp && (
           <div className="space-y-1.5">
-            <Label htmlFor="role">Role you are applying for</Label>
-            <select
-              id="role"
-              className={SELECT_CLASS}
-              value={requestedRole}
-              onChange={(e) => setRequestedRole(e.target.value as "RA" | "RE" | "RP")}
-            >
-              <option value="RA">Research Assistant</option>
-              <option value="RE">Research Engineer</option>
-              <option value="RP">Principal Researcher</option>
-            </select>
-            <p className="text-xs text-muted-foreground">
-              An executive must approve this. Until then you start as Research Assistant.
-            </p>
+            <Label htmlFor="password">Password</Label>
+            <Input
+              id="password"
+              type="password"
+              required
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+            />
           </div>
-        )}
 
-        {isSignUp && (
-          <FieldPair
-            primary={primary}
-            secondary={secondary}
-            onChange={(p, s) => {
-              setPrimary(p);
-              setSecondary(s);
-            }}
-          />
-        )}
+          {isSignUp && (
+            <div className="space-y-1.5">
+              <Label htmlFor="role">Role you are applying for</Label>
+              <select
+                id="role"
+                className={SELECT_CLASS}
+                value={requestedRole}
+                onChange={(e) => setRequestedRole(e.target.value as "RA" | "RE" | "RP")}
+              >
+                <option value="RA">Research Assistant</option>
+                <option value="RE">Research Engineer</option>
+                <option value="RP">Principal Researcher</option>
+              </select>
+              <p className="text-xs text-muted-foreground">
+                An executive must approve this. Until then you start as Research Assistant.
+              </p>
+            </div>
+          )}
 
-        <Button type="submit" className="w-full" disabled={submitting}>
-          {submitting ? "Please wait…" : isSignUp ? "Sign up" : "Sign in"}
-        </Button>
+          {isSignUp && (
+            <FieldPair
+              primary={primary}
+              secondary={secondary}
+              onChange={(p, s) => {
+                setPrimary(p);
+                setSecondary(s);
+              }}
+            />
+          )}
 
-        <button
-          type="button"
-          onClick={() => setIsSignUp((prev) => !prev)}
-          className="w-full text-center text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
-        >
-          {isSignUp ? "Already have an account? Sign in" : "Need an account? Sign up"}
-        </button>
-        {!isSignUp && (
-  <button
-    type="button"
-    onClick={handleForgot}
-    className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
-  >
-    Forgot password?
-  </button>
-)}
-      </form>
+          <Button type="submit" className="w-full" disabled={submitting}>
+            {submitting ? "Please wait…" : isSignUp ? "Sign up" : "Sign in"}
+          </Button>
+
+          <button
+            type="button"
+            onClick={() => setIsSignUp((prev) => !prev)}
+            className="w-full text-center text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+          >
+            {isSignUp ? "Already have an account? Sign in" : "Need an account? Sign up"}
+          </button>
+
+          {!isSignUp && (
+            <button
+              type="button"
+              onClick={handleForgot}
+              className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+            >
+              Forgot password?
+            </button>
+          )}
+        </form>
       </div>
+
       <Dialog open={verifyEmail !== null} onOpenChange={(open) => !open && setVerifyEmail(null)}>
-  <DialogContent>
-    <DialogHeader>
-      <DialogTitle>Verify your email</DialogTitle>
-      <DialogDescription>
-        We sent a verification link to <strong>{verifyEmail}</strong>. Go to your email, open the
-        message, and follow the link to activate your account. Then come back here and sign in.
-      </DialogDescription>
-    </DialogHeader>
-    <p className="text-xs text-muted-foreground">
-      Can&apos;t find it? Check your spam or junk folder. It can take a minute or two to arrive.
-    </p>
-    <DialogFooter>
-      <Button onClick={() => setVerifyEmail(null)}>OK, I&apos;ll check my email</Button>
-    </DialogFooter>
-  </DialogContent>
-</Dialog>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Verify your email</DialogTitle>
+            <DialogDescription>
+              We sent a verification link to <strong>{verifyEmail}</strong>. Go to your email, open
+              the message, and follow the link to activate your account. Then come back here and
+              sign in.
+            </DialogDescription>
+          </DialogHeader>
+          <p className="text-xs text-muted-foreground">
+            Can&apos;t find it? Check your spam or junk folder. It can take a minute or two to
+            arrive.
+          </p>
+          <DialogFooter>
+            <Button onClick={() => setVerifyEmail(null)}>OK, I&apos;ll check my email</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

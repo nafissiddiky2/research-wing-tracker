@@ -19,6 +19,7 @@ import { MyFieldsForm } from "@/components/fields/field-select";
 import { supabase } from "@/hooks/use-work-session";
 import { FIELD_LABELS, ROLE_LABELS, userFields } from "@/lib/types";
 import type { MemberRole, UserProfile } from "@/lib/types";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 type TabId = "work" | "tasks" | "review" | "overview" | "members";
 
@@ -90,10 +91,14 @@ export default function DashboardPage() {
     router.replace("/login");
   }
 
+  // Theme toggle + sign out. Used in every header state below.
   const signOutButton = (
-    <Button size="sm" variant="ghost" onClick={signOut}>
-      <LogOut className="mr-2 h-4 w-4" /> Sign out
-    </Button>
+    <>
+      <ThemeToggle />
+      <Button size="sm" variant="ghost" onClick={signOut}>
+        <LogOut className="mr-2 h-4 w-4" /> Sign out
+      </Button>
+    </>
   );
 
   if (loadError) {

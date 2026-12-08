@@ -129,3 +129,26 @@
     @apply font-sans;
   }
 }
+
+/* Print only the report (used by the "Print / PDF" button) */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .report-print,
+  .report-print * {
+    visibility: visible;
+  }
+  .report-print {
+    position: absolute;
+    inset: 0;
+    border: none;
+  }
+
+  /* Always print on white paper, even when the site is in dark mode */
+  .dark .report-print,
+  .dark .report-print * {
+    background: #fff !important;
+    color: #000 !important;
+  }
+}
