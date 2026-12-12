@@ -2,12 +2,17 @@
 
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { ThemeToggle } from "@/components/theme-toggle";
 
-/** Top bar with the MIU and CAR logos. Clicking the logos refreshes the page. */
+/**
+ * Top bar: MIU + CAR logos (click to refresh the page), the Light/Dark/System toggle,
+ * and anything passed as children (e.g. Sign out) on the right.
+ */
 export function SiteHeader({ children }: { children?: ReactNode }) {
   return (
     <header className="border-b bg-background">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        {/* white pill keeps the logos readable in dark mode */}
         <button
           type="button"
           onClick={() => window.location.reload()}
@@ -36,6 +41,7 @@ export function SiteHeader({ children }: { children?: ReactNode }) {
 
         <div className="flex items-center gap-2">
           <span className="hidden text-sm font-semibold lg:inline">Research Wing Tracker</span>
+          <ThemeToggle />
           {children}
         </div>
       </div>

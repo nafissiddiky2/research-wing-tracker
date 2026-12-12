@@ -18,6 +18,7 @@ import { SELECT_CLASS } from "@/components/fields/field-select";
 import { AssignedTasks } from "@/components/tasks/assigned-tasks";
 import { FIELD_LABELS, STATUS_LABELS, formatMinutes, userFields } from "@/lib/types";
 import type { ResearchField, SessionReport, SessionStatus, UserProfile, WorkSession } from "@/lib/types";
+import { WorkHeatmap } from "@/components/dashboard/work-heatmap";
 
 const pad = (n: number) => n.toString().padStart(2, "0");
 const clock = (ms: number) => {
@@ -238,7 +239,7 @@ export function MemberDashboard({ profile }: { profile: UserProfile }) {
           </CardContent>
         </Card>
       </div>
-
+            <WorkHeatmap userId={profile.id} refreshKey={history} />
       <Card>
         <CardHeader>
           <CardTitle>Session history</CardTitle>

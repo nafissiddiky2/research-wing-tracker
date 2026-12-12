@@ -15,19 +15,25 @@ import { ApprovalQueue } from "@/components/exec/approval-queue";
 import { WingOverview } from "@/components/exec/wing-overview";
 import { MemberManager } from "@/components/exec/member-manager";
 import { PrincipalTasks } from "@/components/tasks/principal-tasks";
+import { NoticeBoard } from "@/components/notices/notice-board";
 import { MyFieldsForm } from "@/components/fields/field-select";
 import { supabase } from "@/hooks/use-work-session";
 import { FIELD_LABELS, ROLE_LABELS, userFields } from "@/lib/types";
 import type { MemberRole, UserProfile } from "@/lib/types";
-import { ThemeToggle } from "@/components/theme-toggle";
 
-type TabId = "work" | "tasks" | "review" | "overview" | "members";
+type TabId = "work" | "tasks" | "review" | "overview" | "members" | "notices";
 
 const TABS: Record<MemberRole, [TabId, string][]> = {
-  RA: [["work", "My research"]],
-  RE: [["work", "My research"], ["review", "Review reports"]],
-  RP: [["tasks", "Assign tasks"], ["work", "My research"]],
-  EXEC: [["review", "Review reports"], ["overview", "Overview"], ["members", "Members"], ["work", "My research"]],
+  RA: [["work", "My research"], ["notices", "Notice board"]],
+  RE: [["work", "My research"], ["review", "Review reports"], ["notices", "Notice board"]],
+  RP: [["tasks", "Assign tasks"], ["work", "My research"], ["notices", "Notice board"]],
+  EXEC: [
+    ["review", "Review reports"],
+    ["overview", "Overview"],
+    ["members", "Members"],
+    ["notices", "Notice board"],
+    ["work", "My research"],
+  ],
 };
 
 export default function DashboardPage() {
@@ -91,14 +97,10 @@ export default function DashboardPage() {
     router.replace("/login");
   }
 
-  // Theme toggle + sign out. Used in every header state below.
   const signOutButton = (
-    <>
-      <ThemeToggle />
-      <Button size="sm" variant="ghost" onClick={signOut}>
-        <LogOut className="mr-2 h-4 w-4" /> Sign out
-      </Button>
-    </>
+    <Button size="sm" variant="ghost" onClick={signOut}>
+      <LogOut className="mr-2 h-4 w-4" /> Sign out
+    </Button>
   );
 
   if (loadError) {
@@ -172,6 +174,7 @@ export default function DashboardPage() {
           <TabsContent value="work" forceMount className="data-[state=inactive]:hidden">
             <MemberDashboard profile={profile} />
           </TabsContent>
+          <TabsContent value="notices"><NoticeBoard profile={profile} /></TabsContent>
           {profile.role === "RP" && (
             <TabsContent value="tasks"><PrincipalTasks profile={profile} /></TabsContent>
           )}
