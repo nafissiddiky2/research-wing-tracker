@@ -32,9 +32,12 @@ export function levelFor(minutes: number): Level {
   return 4;
 }
 
-/** First Sunday shown in the grid: the Sunday `weeks` weeks before this week's Sunday. */
+/** Weeks start on Saturday (Bangladesh). Days since the most recent Saturday: Sat=0, Sun=1 … Fri=6. */
+export const daysSinceSaturday = (d: Date) => (d.getDay() + 1) % 7;
+
+/** First Saturday shown in the grid: the Saturday `weeks` weeks before this week's Saturday. */
 export function gridStart(today: Date, weeks = 52): Date {
-  return new Date(today.getFullYear(), today.getMonth(), today.getDate() - today.getDay() - weeks * 7);
+  return new Date(today.getFullYear(), today.getMonth(), today.getDate() - daysSinceSaturday(today) - weeks * 7);
 }
 
 /** Add up approved minutes per local day. */
@@ -51,7 +54,7 @@ export function totalsFromSessions(
   return totals;
 }
 
-/** weeks + 1 columns (oldest first), each with 7 cells Sunday..Saturday. */
+/** weeks + 1 columns (oldest first), each with 7 cells Saturday..Friday. */
 export function buildWeeks(today: Date, totals: Map<string, number>, weeks = 52): Cell[][] {
   const start = gridStart(today, weeks);
   const todayKey = dayKey(today);

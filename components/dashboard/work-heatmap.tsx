@@ -24,7 +24,7 @@ const LEVEL_CLASS: Record<Level, string> = {
   4: "bg-emerald-700 dark:bg-emerald-300",
 };
 
-const ROW_LABELS = ["", "Mon", "", "Wed", "", "Fri", ""];
+const ROW_LABELS = ["", "Sun", "", "Tue", "", "Thu", ""];
 
 const describe = (c: Cell) => {
   const day = c.date.toLocaleDateString(undefined, { dateStyle: "medium" });

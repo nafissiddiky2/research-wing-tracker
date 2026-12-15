@@ -22,7 +22,7 @@ const GRACE_POINTS = 15;
 
 function expectedPct(): number {
   const dhaka = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Dhaka" }));
-  const day = (dhaka.getDay() + 6) % 7; // Mon=0 … Sun=6
+  const day = (dhaka.getDay() + 1) % 7; // Sat=0 … Fri=6
   const fraction = (day + (dhaka.getHours() * 60 + dhaka.getMinutes()) / 1440) / 7;
   return Math.round(fraction * 100);
 }
