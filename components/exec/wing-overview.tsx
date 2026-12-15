@@ -108,7 +108,17 @@ export function WingOverview() {
                   )}
                 </TableCell>
                 <TableCell>{formatMinutes(r.approved_minutes)}</TableCell>
-                <TableCell>{r.pct === null ? "—" : formatMinutes(r.weekly_target_minutes)}</TableCell>
+                <TableCell>
+  {r.pct === null ? (
+    "—"
+  ) : (
+    <TargetEditor
+      key={`${r.user_id}-${r.weekly_target_minutes}`}
+      userId={r.user_id}
+      initialMinutes={r.weekly_target_minutes}
+    />
+  )}
+</TableCell>
                 <TableCell>
                   {r.pending_count > 0 ? <Badge variant="secondary">{r.pending_count}</Badge> : "—"}
                 </TableCell>
@@ -143,7 +153,7 @@ export function TargetEditor({ userId, initialMinutes }: { userId: string; initi
       onBlur={async () => {
         const mins = Math.round(Number(hours) * 60);
         if (!Number.isFinite(mins) || mins < 0 || mins === initialMinutes) return;
-        const { error } = await supabase.from("users").update({ weekly_target_minutes: mins }).eq("id", userId);
+        const { error } = await supabase.rpc("set_weekly_target", { p_user_id: userId, p_minutes: mins });
         if (error) toast.error(error.message);
         else toast.success("Target updated.");
       }}
