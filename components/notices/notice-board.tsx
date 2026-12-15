@@ -58,10 +58,19 @@ export function NoticeBoard({ profile }: { profile: UserProfile }) {
     load();
   }
 
-  async function remove(n: Notice) {
+    async function remove(n: Notice) {
     if (!window.confirm(`Delete the notice "${n.title}"?`)) return;
-    const { error: err } = await supabase.from("notices").delete().eq("id", n.id);
+    const { data, error: err } = await supabase
+      .from("notices")
+      .delete()
+      .eq("id", n.id)
+      .select("id");
     if (err) return void toast.error(err.message);
+    if (!data || data.length === 0) {
+      return void toast.error(
+        "Not deleted: no permission. Make sure you are logged in as an executive (re-login if your session is old).",
+      );
+    }
     toast.success("Notice deleted.");
     load();
   }
